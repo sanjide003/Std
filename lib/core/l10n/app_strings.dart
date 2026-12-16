@@ -1513,6 +1513,44 @@ class AppStrings {
         'APK ഡൗൺലോഡ്',
         'تحميل APK',
       );
+  String get chooseFormatSheetTitle => _p(
+        'Choose Format',
+        'ഫോർമാറ്റ് തിരഞ്ഞെടുക്കുക',
+        'اختر التنسيق',
+      );
+  String get imagePngOptionTitle => _p(
+        'Image (PNG)',
+        'ഇമേജ് (PNG)',
+        'صورة (PNG)',
+      );
+  String get imagePngOptionSubtitle => _p(
+        'High-clarity single image card',
+        'ഉയർന്ന വ്യക്തതയുള്ള ഒറ്റ ചിത്രം',
+        'صورة بطاقة عالية الدقة',
+      );
+  String get pdfDocumentOptionTitle => _p(
+        'PDF Document',
+        'PDF ഫയൽ',
+        'مستند PDF',
+      );
+  String get pdfDocumentOptionSubtitle => _p(
+        'Print-ready single PDF page',
+        'പ്രിന്റിംഗിന് അനുയോജ്യമായ PDF പേജ്',
+        'صفحة PDF جاهزة للطباعة',
+      );
+  String get tajweedSingleChartPngSaved => _p(
+        'Chart image (PNG) saved',
+        'പട്ടിക ചിത്രം (PNG) സേവ് ചെയ്തു',
+        'تم حفظ صورة الجدول',
+      );
+  String get tajweedSingleChartPdfSaved => _p(
+        'Chart PDF saved',
+        'പട്ടിക PDF സേവ് ചെയ്തു',
+        'تم حفظ ملف PDF للجدول',
+      );
+  String adhkarItemsCountLabel(int count) => _p(
+        '$count items',
+        '$count എണ്ണം',
+        '$count عنصراً',
+      );
 }
-
-

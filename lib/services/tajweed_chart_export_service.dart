@@ -97,6 +97,77 @@ class TajweedChartExportService {
     );
   }
 
+  static Future<bool> exportRuleTable({
+    required TajweedRuleChartTable table,
+    required String expLang,
+    required bool asPdf,
+    required bool share,
+    required String title,
+  }) async {
+    final page = await _renderRuleTablePage(table: table, expLang: expLang);
+    return _dispatchSinglePage(
+      page: page,
+      baseName: 'ibadia_${table.id}',
+      title: title,
+      asPdf: asPdf,
+      share: share,
+    );
+  }
+
+  static Future<bool> exportWaqfTable({
+    required String expLang,
+    required bool asPdf,
+    required bool share,
+    required String title,
+  }) async {
+    final page = await _renderWaqfTablePage(expLang: expLang);
+    return _dispatchSinglePage(
+      page: page,
+      baseName: 'ibadia_waqf_signs',
+      title: title,
+      asPdf: asPdf,
+      share: share,
+    );
+  }
+
+  static Future<bool> _dispatchSinglePage({
+    required RenderedExportPage page,
+    required String baseName,
+    required String title,
+    required bool asPdf,
+    required bool share,
+  }) async {
+    if (asPdf) {
+      final pdfBytes = await ExportService.buildPdfBytes(
+        pagePngs: [page.bytes],
+        pageLogicalSizes: [page.logicalSize],
+      );
+      if (share) {
+        return ExportService.sharePdfBytes(
+          bytes: pdfBytes,
+          baseName: baseName,
+          title: title,
+        );
+      }
+      return ExportService.savePdfBytes(
+        bytes: pdfBytes,
+        baseName: baseName,
+      );
+    }
+
+    if (share) {
+      return ExportService.sharePngPages(
+        pages: [page.bytes],
+        baseName: baseName,
+        title: title,
+      );
+    }
+    return ExportService.savePngPages(
+      pages: [page.bytes],
+      baseName: baseName,
+    );
+  }
+
   static TextPainter _makePainter(
     String text,
     TextStyle style, {

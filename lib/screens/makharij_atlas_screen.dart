@@ -28,7 +28,9 @@ class _MakharijPhotoAtlasScreenState
   _AtlasMode _mode = _AtlasMode.letters;
   _AtlasOrder _order = _AtlasOrder.makhraj;
   MakhrajZone? _zoneFilter;
-  final Map<String, GlobalKey> _letterKeys = {};
+  String _selectedLetterId = MakharijAtlasData.entries.first.id;
+  String _compareIdA = 'letter_qaf';
+  String _compareIdB = 'letter_kaf';
   final Map<String, GlobalKey> _groupKeys = {};
   late final TtqAudioController _audioCtrl;
 
@@ -44,40 +46,136 @@ class _MakharijPhotoAtlasScreenState
     super.dispose();
   }
 
-  GlobalKey _keyForLetter(String id) =>
-      _letterKeys.putIfAbsent(id, () => GlobalKey());
-
   GlobalKey _keyForGroup(String id) =>
       _groupKeys.putIfAbsent(id, () => GlobalKey());
 
-  void _jumpToLetter(String entryId) {
-    final ctx = _letterKeys[entryId]?.currentContext;
-    if (ctx != null) {
-      Scrollable.ensureVisible(
-        ctx,
-        duration: const Duration(milliseconds: 340),
-        curve: Curves.easeOutCubic,
-        alignment: 0.05,
-      );
+  MakharijAtlasEntry _entryById(String id) {
+    for (final e in MakharijAtlasData.entries) {
+      if (e.id == id) return e;
     }
+    return MakharijAtlasData.entries.first;
   }
 
-  void _jumpToComparisonGroup(String groupId) {
+  MakharijAtlasEntry _partnerFor(MakharijAtlasEntry primary) {
+    for (final e in MakharijAtlasData.entries) {
+      if (e.id != primary.id && e.compareGroupId == primary.compareGroupId) {
+        return e;
+      }
+    }
+    final idx = MakharijAtlasData.entries.indexWhere((e) => e.id == primary.id);
+    final nextIdx = (idx + 1) % MakharijAtlasData.entries.length;
+    return MakharijAtlasData.entries[nextIdx];
+  }
+
+  void _openCompareForLetter(MakharijAtlasEntry entry) {
+    final partner = _partnerFor(entry);
     setState(() {
+      _compareIdA = entry.id;
+      _compareIdB = partner.id;
       _zoneFilter = null;
       _mode = _AtlasMode.compare;
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ctx = _groupKeys[groupId]?.currentContext;
-      if (ctx != null) {
-        Scrollable.ensureVisible(
-          ctx,
-          duration: const Duration(milliseconds: 340),
-          curve: Curves.easeOutCubic,
-          alignment: 0.05,
+  }
+
+  Future<void> _showLetterPickerSheet({
+    required String slotLabel,
+    required String currentId,
+    required String expLang,
+    required Color accent,
+    required Color cardBg,
+    required Color cardBorder,
+    required bool isDark,
+    required ValueChanged<String> onSelected,
+  }) async {
+    final isMl = expLang == 'ml';
+    final sheetOrderList = [...MakharijAtlasData.entries]
+      ..sort((a, b) => a.makhrajOrder.compareTo(b.makhrajOrder));
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: cardBg,
+      builder: (ctx) {
+        final cs = Theme.of(ctx).colorScheme;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  isMl
+                      ? '$slotLabel അക്ഷരം തിരഞ്ഞെടുക്കുക'
+                      : 'Select Letter $slotLabel',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: cs.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 8,
+                      mainAxisSpacing: 6,
+                      crossAxisSpacing: 6,
+                      mainAxisExtent: 48,
+                    ),
+                    itemCount: sheetOrderList.length,
+                    itemBuilder: (_, idx) {
+                      final e = sheetOrderList[idx];
+                      final isSelected = e.id == currentId;
+                      return Material(
+                        color: isSelected
+                            ? accent.withValues(alpha: isDark ? 0.24 : 0.14)
+                            : cs.surfaceContainerHighest.withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(10),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () {
+                            onSelected(e.id);
+                            Navigator.of(ctx).pop();
+                          },
+                          child: Container(
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: isSelected ? accent : cardBorder,
+                                width: isSelected ? 1.8 : 1.0,
+                              ),
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                e.letterAr,
+                                style: GoogleFonts.amiri(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                  color: isSelected ? accent : cs.onSurface,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
         );
-      }
-    });
+      },
+    );
   }
 
   void _openZoomDialog({
@@ -141,9 +239,22 @@ class _MakharijPhotoAtlasScreenState
             : a.alphaOrder.compareTo(b.alphaOrder),
       );
 
+    final int activeIdx = orderedEntries.isEmpty
+        ? -1
+        : (() {
+            final idx =
+                orderedEntries.indexWhere((e) => e.id == _selectedLetterId);
+            return idx >= 0 ? idx : 0;
+          })();
+    final MakharijAtlasEntry? activeEntry =
+        activeIdx >= 0 ? orderedEntries[activeIdx] : null;
+
     final filteredGroups = MakharijAtlasData.comparisonGroups
         .where((g) => _zoneFilter == null || g.zone == _zoneFilter)
         .toList();
+
+    final entryA = _entryById(_compareIdA);
+    final entryB = _entryById(_compareIdB);
 
     return Directionality(
       textDirection: t.textDirection,
@@ -222,7 +333,7 @@ class _MakharijPhotoAtlasScreenState
               children: [
                 // Control Deck
                 Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: cardBg,
                     borderRadius: BorderRadius.circular(16),
@@ -239,8 +350,8 @@ class _MakharijPhotoAtlasScreenState
                             value: _AtlasMode.letters,
                             label: Text(
                               isMl
-                                  ? 'എല്ലാ അക്ഷരങ്ങളും (ഓർഡറിൽ)'
-                                  : 'All Letters (Ordered)',
+                                  ? 'അക്ഷരങ്ങൾ (8x4 ഗ്രിഡ്)'
+                                  : 'Letters (8-Col Grid)',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -249,8 +360,8 @@ class _MakharijPhotoAtlasScreenState
                             value: _AtlasMode.compare,
                             label: Text(
                               isMl
-                                  ? 'താരതമ്യം (Compare)'
-                                  : 'Compare Similar Letters',
+                                  ? 'താരതമ്യം (2 അക്ഷരങ്ങൾ)'
+                                  : 'Compare (2 Letters)',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -314,143 +425,271 @@ class _MakharijPhotoAtlasScreenState
                       ),
                       if (_mode == _AtlasMode.letters &&
                           orderedEntries.isNotEmpty) ...[
-                        Divider(height: 22, color: cardBorder),
-                        Text(
-                          isMl
-                              ? 'നേരിട്ട് കാണാൻ അക്ഷരത്തിൽ തൊടുക (അല്ലെങ്കിൽ താഴോട്ട് സ്ക്രോൾ ചെയ്യുക):'
-                              : 'Tap any letter to jump directly, or scroll down sequentially:',
-                          style: TextStyle(
-                            fontSize: AppTypography.scaled(11.8, scale),
-                            fontWeight: FontWeight.w600,
-                            color: cs.onSurfaceVariant,
-                          ),
+                        Divider(height: 20, color: cardBorder),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                isMl
+                                    ? 'അക്ഷരത്തിൽ തൊടുക (താഴെ വിശദാംശം കാണാം):'
+                                    : 'Tap any letter below to inspect its articulation:',
+                                style: TextStyle(
+                                  fontSize: AppTypography.scaled(11.6, scale),
+                                  fontWeight: FontWeight.w600,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${activeIdx + 1}/${orderedEntries.length}',
+                              style: TextStyle(
+                                fontSize: AppTypography.scaled(11.8, scale),
+                                fontWeight: FontWeight.w800,
+                                color: accent,
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 8),
                         Directionality(
                           textDirection: TextDirection.rtl,
-                          child: Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              for (final entry in orderedEntries)
-                                InkWell(
+                          child: GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 8,
+                              mainAxisSpacing: 6,
+                              crossAxisSpacing: 6,
+                              mainAxisExtent: 48,
+                            ),
+                            itemCount: orderedEntries.length,
+                            itemBuilder: (_, idx) {
+                              final entry = orderedEntries[idx];
+                              final selected = activeEntry?.id == entry.id;
+                              return Material(
+                                color: selected
+                                    ? accent.withValues(
+                                        alpha: isDark ? 0.24 : 0.14,
+                                      )
+                                    : cs.surfaceContainerHighest.withValues(
+                                        alpha: 0.32,
+                                      ),
+                                borderRadius: BorderRadius.circular(10),
+                                child: InkWell(
                                   borderRadius: BorderRadius.circular(10),
-                                  onTap: () => _jumpToLetter(entry.id),
-                                  child: Container(
-                                    constraints: const BoxConstraints(
-                                      minWidth: 42,
-                                      minHeight: 42,
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 6,
-                                    ),
+                                  onTap: () => setState(
+                                    () => _selectedLetterId = entry.id,
+                                  ),
+                                  child: AnimatedContainer(
+                                    duration:
+                                        const Duration(milliseconds: 160),
                                     alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: cs.surfaceContainerHighest
-                                          .withValues(alpha: 0.35),
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(color: cardBorder),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 2,
                                     ),
-                                    child: Text(
-                                      entry.letterAr,
-                                      style: GoogleFonts.amiri(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w700,
-                                        color: cs.onSurface,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: selected ? accent : cardBorder,
+                                        width: selected ? 1.8 : 1.0,
+                                      ),
+                                    ),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        entry.letterAr,
+                                        style: GoogleFonts.amiri(
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w700,
+                                          color:
+                                              selected ? accent : cs.onSurface,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                            ],
+                              );
+                            },
                           ),
                         ),
                       ],
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                if (_mode == _AtlasMode.letters)
-                  for (int i = 0; i < orderedEntries.length; i++) ...[
-                    if (i > 0) const SizedBox(height: 14),
-                    KeyedSubtree(
-                      key: _keyForLetter(orderedEntries[i].id),
-                      child: _LetterAtlasCard(
-                        entry: orderedEntries[i],
-                        displayIndex: i + 1,
-                        expLang: expLang,
-                        strings: t,
-                        isDark: isDark,
-                        accent: accent,
-                        cardBg: cardBg,
-                        cardBorder: cardBorder,
-                        scale: scale,
-                        onZoom: (assetPath, title) => _openZoomDialog(
-                          title: title,
-                          assetPath: assetPath,
-                          t: t,
-                        ),
-                        onCompare: () => _jumpToComparisonGroup(
-                          orderedEntries[i].compareGroupId,
-                        ),
+                const SizedBox(height: 14),
+                if (_mode == _AtlasMode.letters && activeEntry != null) ...[
+                  if (orderedEntries.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Row(
+                        children: [
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                            ),
+                            onPressed: activeIdx > 0
+                                ? () => setState(
+                                      () => _selectedLetterId =
+                                          orderedEntries[activeIdx - 1].id,
+                                    )
+                                : null,
+                            icon: const Icon(
+                              Icons.arrow_back_rounded,
+                              size: 18,
+                            ),
+                            label: Text(t.previousLabel),
+                          ),
+                          const Spacer(),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                            ),
+                            onPressed: activeIdx < orderedEntries.length - 1
+                                ? () => setState(
+                                      () => _selectedLetterId =
+                                          orderedEntries[activeIdx + 1].id,
+                                    )
+                                : null,
+                            icon: const Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 18,
+                            ),
+                            label: Text(t.nextLabel),
+                          ),
+                        ],
                       ),
                     ),
-                  ]
-                else if (filteredGroups.isEmpty)
-                  Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: cardBg,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: cardBorder),
+                  _LetterAtlasCard(
+                    key: ValueKey(activeEntry.id),
+                    entry: activeEntry,
+                    displayIndex: activeIdx + 1,
+                    expLang: expLang,
+                    strings: t,
+                    isDark: isDark,
+                    accent: accent,
+                    cardBg: cardBg,
+                    cardBorder: cardBorder,
+                    scale: scale,
+                    onZoom: (assetPath, title) => _openZoomDialog(
+                      title: title,
+                      assetPath: assetPath,
+                      t: t,
                     ),
-                    child: Column(
-                      children: [
-                        Text(
-                          isMl
-                              ? 'ഈ വിഭാഗത്തിൽ പ്രത്യേക താരതമ്യ കാർഡുകൾ ഇല്ല.'
-                              : 'No comparison cards in this zone filter.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: AppTypography.scaled(14, scale),
-                            fontWeight: FontWeight.w600,
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        FilledButton(
-                          onPressed: () => setState(() => _zoneFilter = null),
-                          child: Text(
+                    onCompare: () => _openCompareForLetter(activeEntry),
+                  ),
+                ] else ...[
+                  _CustomPairComparisonCard(
+                    entryA: entryA,
+                    entryB: entryB,
+                    expLang: expLang,
+                    strings: t,
+                    isDark: isDark,
+                    accent: accent,
+                    cardBg: cardBg,
+                    cardBorder: cardBorder,
+                    scale: scale,
+                    onPickA: () => _showLetterPickerSheet(
+                      slotLabel: 'A',
+                      currentId: entryA.id,
+                      expLang: expLang,
+                      accent: accent,
+                      cardBg: cardBg,
+                      cardBorder: cardBorder,
+                      isDark: isDark,
+                      onSelected: (id) => setState(() => _compareIdA = id),
+                    ),
+                    onPickB: () => _showLetterPickerSheet(
+                      slotLabel: 'B',
+                      currentId: entryB.id,
+                      expLang: expLang,
+                      accent: accent,
+                      cardBg: cardBg,
+                      cardBorder: cardBorder,
+                      isDark: isDark,
+                      onSelected: (id) => setState(() => _compareIdB = id),
+                    ),
+                    onSwap: () => setState(() {
+                      final tmp = _compareIdA;
+                      _compareIdA = _compareIdB;
+                      _compareIdB = tmp;
+                    }),
+                    onZoom: (assetPath, title) => _openZoomDialog(
+                      title: title,
+                      assetPath: assetPath,
+                      t: t,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      isMl
+                          ? 'പ്രധാന താരതമ്യ ഗ്രൂപ്പുകൾ'
+                          : 'Curated Comparison Groups',
+                      style: TextStyle(
+                        fontSize: AppTypography.scaled(14.5, scale),
+                        fontWeight: FontWeight.w800,
+                        color: cs.onSurface,
+                      ),
+                    ),
+                  ),
+                  if (filteredGroups.isEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: cardBorder),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
                             isMl
-                                ? 'എല്ലാ താരതമ്യങ്ങളും കാണിക്കുക'
-                                : 'Show All Comparisons',
+                                ? 'ഈ വിഭാഗത്തിൽ പ്രത്യേക താരതമ്യ കാർഡുകൾ ഇല്ല.'
+                                : 'No curated comparison cards in this zone filter.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: AppTypography.scaled(14, scale),
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: () => setState(() => _zoneFilter = null),
+                            child: Text(
+                              isMl
+                                  ? 'എല്ലാ താരതമ്യങ്ങളും കാണിക്കുക'
+                                  : 'Show All Comparisons',
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    for (int i = 0; i < filteredGroups.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 14),
+                      KeyedSubtree(
+                        key: _keyForGroup(filteredGroups[i].id),
+                        child: _ComparisonGroupCard(
+                          group: filteredGroups[i],
+                          expLang: expLang,
+                          strings: t,
+                          isDark: isDark,
+                          accent: accent,
+                          cardBg: cardBg,
+                          cardBorder: cardBorder,
+                          scale: scale,
+                          onZoom: (assetPath, title) => _openZoomDialog(
+                            title: title,
+                            assetPath: assetPath,
+                            t: t,
                           ),
                         ),
-                      ],
-                    ),
-                  )
-                else
-                  for (int i = 0; i < filteredGroups.length; i++) ...[
-                    if (i > 0) const SizedBox(height: 14),
-                    KeyedSubtree(
-                      key: _keyForGroup(filteredGroups[i].id),
-                      child: _ComparisonGroupCard(
-                        group: filteredGroups[i],
-                        expLang: expLang,
-                        strings: t,
-                        isDark: isDark,
-                        accent: accent,
-                        cardBg: cardBg,
-                        cardBorder: cardBorder,
-                        scale: scale,
-                        onZoom: (assetPath, title) => _openZoomDialog(
-                          title: title,
-                          assetPath: assetPath,
-                          t: t,
-                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                ],
               ],
             ),
           ),
@@ -865,7 +1104,7 @@ class _LetterAtlasCard extends ConsumerWidget {
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   visualDensity: VisualDensity.compact,
-                  minimumSize: const Size(0, 36),
+                  minimumSize: const Size(0, 48),
                 ),
                 onPressed: onCompare,
                 icon: const Icon(Icons.compare_arrows_rounded, size: 17),
@@ -892,6 +1131,418 @@ class _LetterAtlasCard extends ConsumerWidget {
                   diagramColumn,
                   const SizedBox(height: 14),
                   detailsColumn,
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CustomPairComparisonCard extends ConsumerWidget {
+  final MakharijAtlasEntry entryA;
+  final MakharijAtlasEntry entryB;
+  final String expLang;
+  final AppStrings strings;
+  final bool isDark;
+  final Color accent;
+  final Color cardBg;
+  final Color cardBorder;
+  final double scale;
+  final VoidCallback onPickA;
+  final VoidCallback onPickB;
+  final VoidCallback onSwap;
+  final void Function(String assetPath, String title) onZoom;
+
+  const _CustomPairComparisonCard({
+    required this.entryA,
+    required this.entryB,
+    required this.expLang,
+    required this.strings,
+    required this.isDark,
+    required this.accent,
+    required this.cardBg,
+    required this.cardBorder,
+    required this.scale,
+    required this.onPickA,
+    required this.onPickB,
+    required this.onSwap,
+    required this.onZoom,
+  });
+
+  Widget _slotPickerButton(
+    BuildContext context, {
+    required String slotLabel,
+    required MakharijAtlasEntry entry,
+    required VoidCallback onTap,
+  }) {
+    final cs = Theme.of(context).colorScheme;
+    final isMl = expLang == 'ml';
+    return Material(
+      color: cs.surfaceContainerHighest.withValues(alpha: 0.3),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: accent.withValues(alpha: 0.4)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: isDark ? 0.18 : 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Text(
+                      entry.letterAr,
+                      textDirection: TextDirection.rtl,
+                      style: GoogleFonts.amiri(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: accent,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '$slotLabel · ${isMl ? entry.nameMl : entry.nameEn}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.2,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface,
+                      ),
+                    ),
+                    Text(
+                      isMl ? 'മാറ്റാൻ തൊടുക' : 'Tap to change',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 18,
+                color: cs.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _pairSideColumn(
+    BuildContext context,
+    WidgetRef ref, {
+    required String badgeLabel,
+    required MakharijAtlasEntry entry,
+  }) {
+    final cs = Theme.of(context).colorScheme;
+    final isMl = expLang == 'ml';
+    final displayTitle =
+        '${entry.nameAr} · ${isMl ? entry.nameMl : entry.nameEn}';
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest.withValues(alpha: 0.22),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: isDark ? 0.2 : 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  badgeLabel,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: accent,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Text(
+                    '${entry.letterAr}  ·  ${entry.nameAr}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.amiri(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      color: accent,
+                    ),
+                  ),
+                ),
+              ),
+              TtqAudioButton(
+                audioKey: 'pair-slot-$badgeLabel-${entry.id}',
+                accent: accent,
+                onPressed: () =>
+                    ref.read(ttqAudioProvider.notifier).playArabicText(
+                          key: 'pair-slot-$badgeLabel-${entry.id}',
+                          arabicText:
+                              '${entry.nameAr}، ${entry.examplesAr.join(' ، ')}',
+                        ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            isMl ? entry.nameMl : entry.nameEn,
+            style: TextStyle(
+              fontSize: AppTypography.scaled(14, scale),
+              fontWeight: FontWeight.w800,
+              color: cs.onSurface,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: _WeightBadge(
+              weight: entry.weight,
+              expLang: expLang,
+              isDark: isDark,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            entry.subZone.forLang(expLang),
+            style: TextStyle(
+              fontSize: AppTypography.scaled(12.2, scale),
+              fontWeight: FontWeight.w700,
+              color: accent,
+            ),
+          ),
+          const SizedBox(height: 8),
+          _AtlasDiagramThumbnail(
+            assetPath: entry.imagePath,
+            fallbackLetter: entry.letterAr,
+            onTap: () => onZoom(entry.imagePath, displayTitle),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            isMl ? 'ഉച്ചാരണ രീതി' : 'Articulation',
+            style: TextStyle(
+              fontSize: AppTypography.scaled(11.8, scale),
+              fontWeight: FontWeight.w800,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            entry.articulation.forLang(expLang),
+            style: TextStyle(
+              fontSize: AppTypography.scaled(12.8, scale),
+              height: 1.48,
+              color: cs.onSurface,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            isMl ? 'ശ്രദ്ധിക്കേണ്ട പിഴവ്' : 'Avoid Mistake',
+            style: TextStyle(
+              fontSize: AppTypography.scaled(11.8, scale),
+              fontWeight: FontWeight.w800,
+              color: isDark ? const Color(0xFFFFCA62) : const Color(0xFFB45309),
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            entry.mistakeToAvoid.forLang(expLang),
+            style: TextStyle(
+              fontSize: AppTypography.scaled(12.4, scale),
+              height: 1.45,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: Text(
+              entry.examplesAr.join('   ·   '),
+              textAlign: TextAlign.right,
+              style: GoogleFonts.amiri(
+                fontSize: AppTypography.scaled(
+                  AppTypography.baselineArabicFontSize,
+                  scale,
+                ),
+                fontWeight: FontWeight.w700,
+                color: accent,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cs = Theme.of(context).colorScheme;
+    final isMl = expLang == 'ml';
+    final sameLetter = entryA.id == entryB.id;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: accent.withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.compare_arrows_rounded, size: 20, color: accent),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  isMl
+                      ? '2 അക്ഷരങ്ങളുടെ താരതമ്യം'
+                      : '2-Letter Custom Comparison',
+                  style: TextStyle(
+                    fontSize: AppTypography.scaled(15.5, scale),
+                    fontWeight: FontWeight.w800,
+                    color: cs.onSurface,
+                  ),
+                ),
+              ),
+              TtqAudioButton(
+                audioKey: 'pair-ab-${entryA.id}-${entryB.id}',
+                label: isMl ? 'രണ്ടും കേൾക്കുക' : 'Listen A→B',
+                accent: accent,
+                onPressed: () =>
+                    ref.read(ttqAudioProvider.notifier).playArabicText(
+                          key: 'pair-ab-${entryA.id}-${entryB.id}',
+                          arabicText:
+                              '${entryA.nameAr}، ${entryA.examplesAr.first} . ${entryB.nameAr}، ${entryB.examplesAr.first}',
+                        ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            isMl
+                ? 'ഇഷ്ടമുള്ള ഏത് 2 അക്ഷരങ്ങളും തിരഞ്ഞെടുത്തു അവയുടെ മഖ്‌റജും കനവും ചിത്രവും താരതമ്യം ചെയ്യാം.'
+                : 'Pick any 2 Arabic letters to compare their articulation zone, weight, and diagrams side by side.',
+            style: TextStyle(
+              fontSize: AppTypography.scaled(12.2, scale),
+              color: cs.onSurfaceVariant,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _slotPickerButton(
+                  context,
+                  slotLabel: 'A',
+                  entry: entryA,
+                  onTap: onPickA,
+                ),
+              ),
+              IconButton(
+                tooltip: isMl ? 'പരസ്പരം മാറ്റുക' : 'Swap A & B',
+                onPressed: onSwap,
+                icon: Icon(Icons.swap_horiz_rounded, color: accent),
+              ),
+              Expanded(
+                child: _slotPickerButton(
+                  context,
+                  slotLabel: 'B',
+                  entry: entryB,
+                  onTap: onPickB,
+                ),
+              ),
+            ],
+          ),
+          if (sameLetter) ...[
+            const SizedBox(height: 8),
+            Text(
+              isMl
+                  ? 'വ്യത്യസ്തമായ 2 അക്ഷരങ്ങൾ താരതമ്യം ചെയ്യാൻ A അല്ലെങ്കിൽ B മാറ്റുക.'
+                  : 'Select a different letter for A or B to contrast two articulation points.',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: accent,
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          LayoutBuilder(
+            builder: (ctx, constraints) {
+              if (constraints.maxWidth >= 660) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _pairSideColumn(
+                        ctx,
+                        ref,
+                        badgeLabel: 'A',
+                        entry: entryA,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _pairSideColumn(
+                        ctx,
+                        ref,
+                        badgeLabel: 'B',
+                        entry: entryB,
+                      ),
+                    ),
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _pairSideColumn(ctx, ref, badgeLabel: 'A', entry: entryA),
+                  const SizedBox(height: 12),
+                  _pairSideColumn(ctx, ref, badgeLabel: 'B', entry: entryB),
                 ],
               );
             },

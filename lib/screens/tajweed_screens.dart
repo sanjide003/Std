@@ -315,7 +315,7 @@ class TajweedChartScreen extends ConsumerWidget {
   }
 }
 
-class _TajweedArabiMalayalamChartBody extends StatelessWidget {
+class _TajweedArabiMalayalamChartBody extends StatefulWidget {
   final double hPad;
   final double scale;
   final String expLang;
@@ -331,10 +331,338 @@ class _TajweedArabiMalayalamChartBody extends StatelessWidget {
   });
 
   @override
+  State<_TajweedArabiMalayalamChartBody> createState() =>
+      _TajweedArabiMalayalamChartBodyState();
+}
+
+class _TajweedArabiMalayalamChartBodyState
+    extends State<_TajweedArabiMalayalamChartBody> {
+  String? _busyKey;
+
+  Future<void> _openFormatPicker({
+    required String cardKey,
+    required String cardTitle,
+    required bool isShare,
+    TajweedRuleChartTable? ruleTable,
+  }) async {
+    if (_busyKey != null) return;
+    final t = widget.strings;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDark ? AppBranding.accentGold : Theme.of(context).colorScheme.primary;
+
+    final String? chosenFormat = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: widget.pal.cardBg,
+      builder: (ctx) {
+        final cs = Theme.of(ctx).colorScheme;
+        return Directionality(
+          textDirection: t.textDirection,
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    '${isShare ? t.share : t.download} · ${t.chooseFormatSheetTitle}',
+                    style: TextStyle(
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w800,
+                      color: cs.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    cardTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Material(
+                    color: cs.surfaceContainerHighest.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => Navigator.of(ctx).pop('png'),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: widget.pal.cardBorder),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: accent.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: Icon(
+                                Icons.image_outlined,
+                                color: accent,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    t.imagePngOptionTitle,
+                                    style: TextStyle(
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: cs.onSurface,
+                                    ),
+                                  ),
+                                  Text(
+                                    t.imagePngOptionSubtitle,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Material(
+                    color: cs.surfaceContainerHighest.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => Navigator.of(ctx).pop('pdf'),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: widget.pal.cardBorder),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: accent.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: Icon(
+                                Icons.picture_as_pdf_outlined,
+                                color: accent,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    t.pdfDocumentOptionTitle,
+                                    style: TextStyle(
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: cs.onSurface,
+                                    ),
+                                  ),
+                                  Text(
+                                    t.pdfDocumentOptionSubtitle,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (chosenFormat == null || !mounted) return;
+    final bool asPdf = chosenFormat == 'pdf';
+    final String actionToken = '$cardKey:${isShare ? 'share' : 'save'}';
+    setState(() => _busyKey = actionToken);
+
+    try {
+      final bool result;
+      if (ruleTable != null) {
+        result = await TajweedChartExportService.exportRuleTable(
+          table: ruleTable,
+          expLang: widget.expLang,
+          asPdf: asPdf,
+          share: isShare,
+          title: cardTitle,
+        );
+      } else {
+        result = await TajweedChartExportService.exportWaqfTable(
+          expLang: widget.expLang,
+          asPdf: asPdf,
+          share: isShare,
+          title: cardTitle,
+        );
+      }
+
+      if (!mounted) return;
+      if (!isShare && (!asPdf || result)) {
+        showTopForegroundNotice(
+          context,
+          message: asPdf
+              ? t.tajweedSingleChartPdfSaved
+              : t.tajweedSingleChartPngSaved,
+          textDirection: t.textDirection,
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        showTopForegroundNotice(
+          context,
+          message: t.exportError,
+          textDirection: t.textDirection,
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _busyKey = null);
+      }
+    }
+  }
+
+  Widget _buildCardActionStrip({
+    required String cardKey,
+    required String cardTitle,
+    required Color softBoxBg,
+    required Color gridBorderColor,
+    required Color accent,
+    TajweedRuleChartTable? ruleTable,
+  }) {
+    final t = widget.strings;
+    final bool anyBusy = _busyKey != null;
+    final bool saveBusy = _busyKey == '$cardKey:save';
+    final bool shareBusy = _busyKey == '$cardKey:share';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: softBoxBg,
+        border: Border(
+          top: BorderSide(color: gridBorderColor, width: 1.0),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: anyBusy
+                  ? null
+                  : () => _openFormatPicker(
+                        cardKey: cardKey,
+                        cardTitle: cardTitle,
+                        isShare: false,
+                        ruleTable: ruleTable,
+                      ),
+              icon: saveBusy
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.download_rounded, size: 18),
+              label: Text(t.download),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 48),
+                backgroundColor: AppBranding.primaryEmerald,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: anyBusy
+                  ? null
+                  : () => _openFormatPicker(
+                        cardKey: cardKey,
+                        cardTitle: cardTitle,
+                        isShare: true,
+                        ruleTable: ruleTable,
+                      ),
+              icon: shareBusy
+                  ? SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: accent,
+                      ),
+                    )
+                  : Icon(Icons.share_rounded, size: 18, color: accent),
+              label: Text(t.share),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 48),
+                foregroundColor: accent,
+                side: BorderSide(color: accent.withValues(alpha: 0.45)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isSepia = pal.canvasBg == const Color(0xFFFBF6E9);
+    final isSepia = widget.pal.canvasBg == const Color(0xFFFBF6E9);
     final Color softBoxBg = isDark
         ? const Color(0xFF101915)
         : (isSepia ? const Color(0xFFF4ECDA) : const Color(0xFFF1F7F4));
@@ -344,32 +672,31 @@ class _TajweedArabiMalayalamChartBody extends StatelessWidget {
     final Color headStripBg =
         isDark ? const Color(0xFF132A21) : AppBranding.headerEmerald;
     final Color gridBorderColor =
-        isDark ? const Color(0xFF2B3D35) : pal.cardBorder;
+        isDark ? const Color(0xFF2B3D35) : widget.pal.cardBorder;
+    final Color actionAccent = isDark ? AppBranding.accentGold : cs.primary;
+    final scale = widget.scale;
+    final expLang = widget.expLang;
+    final waqfCardTitle = expLang == 'ml'
+        ? TajweedChartData.waqfTitleMl
+        : TajweedChartData.waqfTitleEn;
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 32),
+      padding: EdgeInsets.fromLTRB(widget.hPad, 16, widget.hPad, 32),
       children: [
         Text(
-          strings.tajweedChartSubtitle,
+          widget.strings.tajweedChartSubtitle,
           style: TextStyle(
             fontSize: AppTypography.scaled(13.5, scale),
             color: cs.onSurfaceVariant,
             height: 1.45,
           ),
         ),
-        const SizedBox(height: 12),
-        _TajweedChartExportCard(
-          strings: strings,
-          expLang: expLang,
-          cardBg: pal.cardBg,
-          cardBorder: pal.cardBorder,
-        ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         for (final table in TajweedChartData.ruleTables) ...[
           Container(
             margin: const EdgeInsets.only(bottom: 18),
             decoration: BoxDecoration(
-              color: pal.cardBg,
+              color: widget.pal.cardBg,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: gridBorderColor),
             ),
@@ -477,9 +804,20 @@ class _TajweedArabiMalayalamChartBody extends StatelessWidget {
                           striped: i.isOdd,
                           zebraBg: zebraBg,
                           cs: cs,
+                          scale: scale,
+                          expLang: expLang,
                         ),
                     ],
                   ),
+                ),
+
+                _buildCardActionStrip(
+                  cardKey: table.id,
+                  cardTitle: expLang == 'ml' ? table.titleMl : table.titleEn,
+                  softBoxBg: softBoxBg,
+                  gridBorderColor: gridBorderColor,
+                  accent: actionAccent,
+                  ruleTable: table,
                 ),
               ],
             ),
@@ -490,7 +828,7 @@ class _TajweedArabiMalayalamChartBody extends StatelessWidget {
         Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: pal.cardBg,
+            color: widget.pal.cardBg,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: gridBorderColor),
           ),
@@ -537,9 +875,7 @@ class _TajweedArabiMalayalamChartBody extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      expLang == 'ml'
-                          ? TajweedChartData.waqfTitleMl
-                          : TajweedChartData.waqfTitleEn,
+                      waqfCardTitle,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: AppTypography.scaled(12.2, scale),
@@ -591,9 +927,18 @@ class _TajweedArabiMalayalamChartBody extends StatelessWidget {
                         striped: i.isOdd,
                         zebraBg: zebraBg,
                         cs: cs,
+                        scale: scale,
+                        expLang: expLang,
                       ),
                   ],
                 ),
+              ),
+              _buildCardActionStrip(
+                cardKey: 'waqf_signs',
+                cardTitle: waqfCardTitle,
+                softBoxBg: softBoxBg,
+                gridBorderColor: gridBorderColor,
+                accent: actionAccent,
               ),
             ],
           ),
@@ -634,6 +979,8 @@ class _TajweedArabiMalayalamChartBody extends StatelessWidget {
     required bool striped,
     required Color zebraBg,
     required ColorScheme cs,
+    required double scale,
+    required String expLang,
   }) {
     return TableRow(
       decoration: striped ? BoxDecoration(color: zebraBg) : null,
@@ -770,6 +1117,8 @@ class _TajweedArabiMalayalamChartBody extends StatelessWidget {
     required bool striped,
     required Color zebraBg,
     required ColorScheme cs,
+    required double scale,
+    required String expLang,
   }) {
     return TableRow(
       decoration: striped ? BoxDecoration(color: zebraBg) : null,
@@ -833,232 +1182,6 @@ class _TajweedArabiMalayalamChartBody extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _TajweedChartExportCard extends StatefulWidget {
-  final AppStrings strings;
-  final String expLang;
-  final Color cardBg;
-  final Color cardBorder;
-
-  const _TajweedChartExportCard({
-    required this.strings,
-    required this.expLang,
-    required this.cardBg,
-    required this.cardBorder,
-  });
-
-  @override
-  State<_TajweedChartExportCard> createState() =>
-      _TajweedChartExportCardState();
-}
-
-class _TajweedChartExportCardState extends State<_TajweedChartExportCard> {
-  String? _busyAction;
-
-  Future<void> _runExport(String actionId) async {
-    if (_busyAction != null) return;
-    setState(() => _busyAction = actionId);
-    final t = widget.strings;
-    try {
-      switch (actionId) {
-        case 'save_png':
-          await TajweedChartExportService.exportAndSavePng(
-            expLang: widget.expLang,
-          );
-          if (mounted) {
-            showTopForegroundNotice(
-              context,
-              message: t.tajweedChartPngSaved,
-              textDirection: t.textDirection,
-            );
-          }
-        case 'share_png':
-          await TajweedChartExportService.exportAndSharePng(
-            expLang: widget.expLang,
-            title: t.tajweedChartTab,
-          );
-        case 'save_pdf':
-          final saved = await TajweedChartExportService.exportAndSavePdf(
-            expLang: widget.expLang,
-          );
-          if (mounted && saved) {
-            showTopForegroundNotice(
-              context,
-              message: t.tajweedChartPdfSaved,
-              textDirection: t.textDirection,
-            );
-          }
-        case 'share_pdf':
-          await TajweedChartExportService.exportAndSharePdf(
-            expLang: widget.expLang,
-            title: t.tajweedChartTab,
-          );
-      }
-    } catch (_) {
-      if (mounted) {
-        showTopForegroundNotice(
-          context,
-          message: t.exportError,
-          textDirection: t.textDirection,
-          isError: true,
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _busyAction = null);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = widget.strings;
-    final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent = isDark ? AppBranding.accentGold : cs.primary;
-    final bool busy = _busyAction != null;
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: widget.cardBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: widget.cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.file_download_outlined, size: 19, color: accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  t.tajweedChartExportTitle,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: cs.onSurface,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            t.tajweedChartExportSubtitle,
-            style: TextStyle(
-              fontSize: 12,
-              color: cs.onSurfaceVariant,
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilledButton.icon(
-                onPressed: busy ? null : () => _runExport('save_png'),
-                icon: _busyAction == 'save_png'
-                    ? const SizedBox(
-                        width: 15,
-                        height: 15,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.image_outlined, size: 17),
-                label: Text(t.downloadPngBtn),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppBranding.primaryEmerald,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 9,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: busy ? null : () => _runExport('share_png'),
-                icon: _busyAction == 'share_png'
-                    ? SizedBox(
-                        width: 15,
-                        height: 15,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: accent,
-                        ),
-                      )
-                    : Icon(Icons.share_outlined, size: 17, color: accent),
-                label: Text(t.sharePngBtn),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 9,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-              FilledButton.tonalIcon(
-                onPressed: busy ? null : () => _runExport('save_pdf'),
-                icon: _busyAction == 'save_pdf'
-                    ? SizedBox(
-                        width: 15,
-                        height: 15,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: accent,
-                        ),
-                      )
-                    : Icon(Icons.picture_as_pdf_outlined, size: 17, color: accent),
-                label: Text(t.downloadPdfBtn),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 9,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: busy ? null : () => _runExport('share_pdf'),
-                icon: _busyAction == 'share_pdf'
-                    ? SizedBox(
-                        width: 15,
-                        height: 15,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: accent,
-                        ),
-                      )
-                    : Icon(Icons.ios_share_rounded, size: 17, color: accent),
-                label: Text(t.sharePdfBtn),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 9,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }
