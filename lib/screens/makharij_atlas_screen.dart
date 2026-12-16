@@ -856,6 +856,7 @@ class _LetterAtlasCard extends ConsumerWidget {
   final VoidCallback onCompare;
 
   const _LetterAtlasCard({
+    super.key,
     required this.entry,
     required this.displayIndex,
     required this.expLang,
