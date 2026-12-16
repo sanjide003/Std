@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -171,14 +170,14 @@ class TajweedChartExportService {
     // RTL 4-column physical layout from left to right:
     // [Examples] | [Letters] | [Rule] | [#]
     const double colIdxW = 72.0;
-    final double colRuleW = (_tableWidth - colIdxW) * 0.375;
-    final double colLettersW = (_tableWidth - colIdxW) * 0.285;
-    final double colExamplesW = _tableWidth - colIdxW - colRuleW - colLettersW;
+    const double colRuleW = (_tableWidth - colIdxW) * 0.375;
+    const double colLettersW = (_tableWidth - colIdxW) * 0.285;
+    const double colExamplesW = _tableWidth - colIdxW - colRuleW - colLettersW;
 
     const double cellPadX = 16.0;
     const double cellPadY = 18.0;
 
-    final double bannerArW = _tableWidth - 48.0;
+    const double bannerArW = _tableWidth - 48.0;
     final bannerArTp = _makePainter(
       table.titleAr,
       _amiriStyle(fontSize: 38, color: Colors.white, height: 1.4),
@@ -383,10 +382,10 @@ class TajweedChartExportService {
       Rect.fromLTWH(_outerPad, y, _tableWidth, headerRowH),
       Paint()..color = _softMint,
     );
-    final double xExamples = _outerPad;
-    final double xLetters = xExamples + colExamplesW;
-    final double xRule = xLetters + colLettersW;
-    final double xIdx = xRule + colRuleW;
+    const double xExamples = _outerPad;
+    const double xLetters = xExamples + colExamplesW;
+    const double xRule = xLetters + colLettersW;
+    const double xIdx = xRule + colRuleW;
 
     hdrExamplesTp.paint(
       canvas,
@@ -515,12 +514,12 @@ class TajweedChartExportService {
     // RTL 3-column physical layout from left to right:
     // [Meaning] | [Sign Name] | [Symbol]
     const double colSignW = 112.0;
-    final double colNameW = (_tableWidth - colSignW) * 0.39;
-    final double colMeaningW = _tableWidth - colSignW - colNameW;
+    const double colNameW = (_tableWidth - colSignW) * 0.39;
+    const double colMeaningW = _tableWidth - colSignW - colNameW;
     const double cellPadX = 18.0;
     const double cellPadY = 16.0;
 
-    final double bannerW = _tableWidth - 48.0;
+    const double bannerW = _tableWidth - 48.0;
     final bannerArTp = _makePainter(
       TajweedChartData.waqfTitleAr,
       _amiriStyle(fontSize: 38, color: Colors.white, height: 1.4),
@@ -666,9 +665,9 @@ class TajweedChartExportService {
       Rect.fromLTWH(_outerPad, y, _tableWidth, headerRowH),
       Paint()..color = _softMint,
     );
-    final double xMeaning = _outerPad;
-    final double xName = xMeaning + colMeaningW;
-    final double xSign = xName + colNameW;
+    const double xMeaning = _outerPad;
+    const double xName = xMeaning + colMeaningW;
+    const double xSign = xName + colNameW;
 
     hdrMeaningTp.paint(
       canvas,

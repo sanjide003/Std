@@ -6,11 +6,7 @@ import 'package:web/web.dart' as web;
 @JS('__ibadiaPwa')
 external _IbadiaPwaJs? get _ibadiaPwa;
 
-@JS()
-@staticInterop
-class _IbadiaPwaJs {}
-
-extension _IbadiaPwaJsExt on _IbadiaPwaJs {
+extension type _IbadiaPwaJs._(JSObject _) implements JSObject {
   external bool isIOS();
   external bool isStandalone();
   external bool canInstall();
@@ -27,21 +23,13 @@ extension _IbadiaPwaJsExt on _IbadiaPwaJs {
 @JS('speechSynthesis')
 external _SpeechSynthesisJs? get _speechSynthesis;
 
-@JS()
-@staticInterop
-class _SpeechSynthesisJs {}
-
-extension _SpeechSynthesisJsExt on _SpeechSynthesisJs {
+extension type _SpeechSynthesisJs._(JSObject _) implements JSObject {
   external void cancel();
   external void speak(_SpeechSynthesisUtteranceJs utterance);
   external JSArray<_SpeechSynthesisVoiceJs> getVoices();
 }
 
-@JS()
-@staticInterop
-class _SpeechSynthesisVoiceJs {}
-
-extension _SpeechSynthesisVoiceJsExt on _SpeechSynthesisVoiceJs {
+extension type _SpeechSynthesisVoiceJs._(JSObject _) implements JSObject {
   external String get lang;
 }
 
