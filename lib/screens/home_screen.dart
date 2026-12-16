@@ -178,6 +178,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.read(prayerAlarmProvider.notifier).syncWithNative();
+      ref.read(updateProvider.notifier).resumePendingInstallIfPermitted();
     }
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||

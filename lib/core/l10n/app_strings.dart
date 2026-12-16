@@ -721,6 +721,16 @@ class AppStrings {
       );
   String get downloadingUpdate => _p('Downloading update...', 'ഡൗൺലോഡ് ചെയ്യുന്നു...', 'جاري التنزيل...');
   String get installingUpdate => _p('Opening installer...', 'ഇൻസ്റ്റാളർ തുറക്കുന്നു...', 'جاري فتح المثبّت...');
+  String get downloadFailedMessage => _p(
+        'Could not download the update APK. Try again or download via browser.',
+        'അപ്ഡേറ്റ് ഫയൽ ഡൗൺലോഡ് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുകയോ ബ്രൗസർ വഴി ഡൗൺലോഡ് ചെയ്യുകയോ ചെയ്യുക.',
+        'تعذر تنزيل ملف التحديث. حاول مجدداً أو نزّله عبر المتصفح.',
+      );
+  String get installFailedMessage => _p(
+        'Could not open the Android installer. You can retry or download via browser.',
+        'ആൻഡ്രോയിഡ് ഇൻസ്റ്റാളർ തുറക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുകയോ ബ്രൗസർ വഴി ഡൗൺലോഡ് ചെയ്യുകയോ ചെയ്യുക.',
+        'تعذر فتح مثبّت أندرويد. يمكنك إعادة المحاولة أو التنزيل عبر المتصفح.',
+      );
   String get allowInstallPermissionTitle => _p('Allow App Installation', 'ഇൻസ്റ്റാൾ അനുമതി നൽകുക', 'السماح بتثبيت التطبيقات');
   String get allowInstallPermissionDesc => _p(
         'Allow Ibadia to install APK updates from unknown sources in Android Settings.',

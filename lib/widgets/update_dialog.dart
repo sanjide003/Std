@@ -75,12 +75,26 @@ class _AppUpdateDialog extends ConsumerWidget {
             ),
             if (update.isDownloading) ...[
               const SizedBox(height: 16),
-              Text(
-                t.downloadingUpdate,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    t.downloadingUpdate,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (update.downloadProgress != null)
+                    Text(
+                      '${(update.downloadProgress! * 100).round()}%',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: cs.primary,
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: 8),
               LinearProgressIndicator(
@@ -118,7 +132,11 @@ class _AppUpdateDialog extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  t.updateCheckUnavailable,
+                  update.errorMessage == 'download_failed'
+                      ? t.downloadFailedMessage
+                      : (update.errorMessage == 'install_failed'
+                          ? t.installFailedMessage
+                          : t.updateCheckUnavailable),
                   style: TextStyle(
                     fontSize: 12,
                     color: cs.onErrorContainer,
@@ -131,16 +149,25 @@ class _AppUpdateDialog extends ConsumerWidget {
         actions: [
           if (!update.isBusy)
             TextButton(
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 48),
+              ),
               onPressed: () => Navigator.of(context).pop(),
               child: Text(t.updateLater),
             ),
           if (!kIsWeb && update.errorMessage != null)
             OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 48),
+              ),
               onPressed: () => notifier.openApkInBrowserFallback(),
               icon: const Icon(Icons.open_in_browser_rounded, size: 17),
               label: Text(t.downloadInBrowser),
             ),
           FilledButton.icon(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 48),
+            ),
             onPressed: update.isBusy
                 ? null
                 : () async {

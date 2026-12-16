@@ -75,6 +75,7 @@ class AndroidUpdaterBridge {
     try {
       final request = http.Request('GET', uri);
       request.headers['Cache-Control'] = 'no-cache';
+      request.headers['User-Agent'] = 'Ibadia-Android-Updater/1.0';
       final response =
           await client.send(request).timeout(const Duration(seconds: 30));
 
@@ -86,7 +87,8 @@ class AndroidUpdaterBridge {
       int received = 0;
       sink = partFile.openWrite();
 
-      await for (final chunk in response.stream) {
+      await for (final chunk
+          in response.stream.timeout(const Duration(seconds: 45))) {
         sink.add(chunk);
         received += chunk.length;
         if (totalBytes > 0) {
@@ -99,6 +101,27 @@ class AndroidUpdaterBridge {
       await sink.flush();
       await sink.close();
       sink = null;
+
+      if (received < 100 * 1024) {
+        if (await partFile.exists()) await partFile.delete();
+        return null;
+      }
+      if (totalBytes > 0 && received < totalBytes) {
+        if (await partFile.exists()) await partFile.delete();
+        return null;
+      }
+
+      // Verify ZIP/APK signature ('PK') so HTML error pages are never sent to PackageInstaller.
+      final raf = await partFile.open(mode: FileMode.read);
+      try {
+        final header = await raf.read(2);
+        if (header.length < 2 || header[0] != 0x50 || header[1] != 0x4B) {
+          if (await partFile.exists()) await partFile.delete();
+          return null;
+        }
+      } finally {
+        await raf.close();
+      }
 
       if (await finalFile.exists()) {
         await finalFile.delete();
@@ -118,6 +141,18 @@ class AndroidUpdaterBridge {
       return null;
     } finally {
       client.close();
+    }
+  }
+
+  Future<bool> canRequestPackageInstalls() async {
+    if (!Platform.isAndroid) return false;
+    try {
+      final allowed = await _channel.invokeMethod<bool>(
+        'canRequestPackageInstalls',
+      );
+      return allowed ?? false;
+    } catch (_) {
+      return false;
     }
   }
 

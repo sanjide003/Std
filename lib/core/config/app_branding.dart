@@ -19,6 +19,11 @@ class AppBranding {
     defaultValue: 5,
   );
 
+  static const String appCommit = String.fromEnvironment(
+    'APP_COMMIT',
+    defaultValue: '',
+  );
+
   static const String logoAsset = 'assets/branding/app_logo.png';
   static const String logoForegroundAsset = 'assets/branding/app_logo_foreground.png';
 
@@ -28,10 +33,10 @@ class AppBranding {
   );
 
   static const String defaultAndroidApkUrl =
-      'https://github.com/sanjide003/ibadia/releases/download/latest/Ibadia.apk';
+      'https://github.com/sanjide003/Std/releases/download/latest/Ibadia.apk';
 
   static const String defaultUpdateManifestUrl =
-      'https://github.com/sanjide003/ibadia/releases/download/latest/version.json';
+      'https://github.com/sanjide003/Std/releases/download/latest/version.json';
 
   static const String androidApkUrl = String.fromEnvironment(
     'ANDROID_APK_URL',
@@ -42,6 +47,11 @@ class AppBranding {
     'UPDATE_MANIFEST_URL',
     defaultValue: defaultUpdateManifestUrl,
   );
+
+  static String get _normalizedWebBaseUrl {
+    final trimmed = webAppUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    return trimmed.isNotEmpty ? trimmed : 'https://ibadia.vercel.app';
+  }
 
   static String get resolvedAndroidApkUrl {
     final explicit = androidApkUrl.trim();
@@ -55,6 +65,42 @@ class AppBranding {
     final idx = apk.lastIndexOf('/');
     if (idx > 0) return '${apk.substring(0, idx)}/version.json';
     return defaultUpdateManifestUrl;
+  }
+
+  static List<String> get androidManifestCandidateUrls {
+    final webBase = _normalizedWebBaseUrl;
+    final candidates = <String>[
+      resolvedAndroidUpdateManifestUrl,
+      '$webBase/downloads/version.json',
+      '$webBase/version.json',
+      defaultUpdateManifestUrl,
+    ];
+    final unique = <String>[];
+    for (final url in candidates) {
+      final trimmed = url.trim();
+      if (trimmed.isNotEmpty && !unique.contains(trimmed)) {
+        unique.add(trimmed);
+      }
+    }
+    return unique;
+  }
+
+  static List<String> androidApkCandidateUrls([String? manifestApkUrl]) {
+    final webBase = _normalizedWebBaseUrl;
+    final candidates = <String>[
+      if (manifestApkUrl != null) manifestApkUrl,
+      resolvedAndroidApkUrl,
+      '$webBase/downloads/Ibadia.apk',
+      defaultAndroidApkUrl,
+    ];
+    final unique = <String>[];
+    for (final url in candidates) {
+      final trimmed = url.trim();
+      if (trimmed.isNotEmpty && !unique.contains(trimmed)) {
+        unique.add(trimmed);
+      }
+    }
+    return unique;
   }
 
   static bool get isAndroidNative => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;

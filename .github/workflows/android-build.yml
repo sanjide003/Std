@@ -222,6 +222,7 @@ jobs:
               --dart-define=ANDROID_APK_URL="${APK_LINK}" \
               --dart-define=WEB_APP_URL="${SHARE_WEB_URL}" \
               --dart-define=APP_BUILD_NUMBER="${BUILD_NUMBER}" \
+              --dart-define=APP_COMMIT="${{ github.sha }}" \
               --dart-define=UPDATE_MANIFEST_URL="${MANIFEST_LINK}"; then
               BUILD_SUCCESS=1
               break
@@ -261,6 +262,7 @@ jobs:
       - name: Publish Public Release APK & Update Manifest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
         run: |
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest \
@@ -273,6 +275,21 @@ jobs:
               build/app/outputs/flutter-apk/version.json \
               --title "Ibadia Latest Android APK" \
               --notes "Latest automated Android release build (Ibadia.apk)."
+          fi
+
+          if [ -n "${VERCEL_DEPLOY_HOOK_URL:-}" ]; then
+            echo "Triggering Vercel deploy hook to mirror APK..."
+            curl -fsSL -X POST "${VERCEL_DEPLOY_HOOK_URL}" || true
+          fi
+
+          VISIBILITY=$(gh repo view "${{ github.repository }}" --json visibility -q .visibility || echo "UNKNOWN")
+          if [ "${VISIBILITY}" = "PRIVATE" ]; then
+            echo "::warning::Repository ${{ github.repository }} is PRIVATE. GitHub Releases download URLs return 404 to Android phones unless the repo is Public or Vercel mirroring (GITHUB_TOKEN + VERCEL_DEPLOY_HOOK_URL) is configured."
+            {
+              echo "### Warning: Repository is Private"
+              echo "Android in-app updater downloads \`version.json\` and \`Ibadia.apk\` without GitHub login."
+              echo "Make \`${{ github.repository }}\` **Public** (or configure Vercel mirroring) so installed APKs can reach the update server."
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Upload Single Release APK

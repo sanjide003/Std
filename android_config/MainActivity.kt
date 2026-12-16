@@ -164,6 +164,15 @@ class MainActivity : FlutterActivity() {
                         result.success(dir.absolutePath)
                     }
 
+                    "canRequestPackageInstalls" -> {
+                        val canInstall = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            packageManager.canRequestPackageInstalls()
+                        } else {
+                            true
+                        }
+                        result.success(canInstall)
+                    }
+
                     "installApk" -> {
                         val filePath = call.argument<String>("filePath")
                         if (filePath.isNullOrBlank()) {
@@ -171,8 +180,8 @@ class MainActivity : FlutterActivity() {
                             return@setMethodCallHandler
                         }
                         val apkFile = File(filePath)
-                        if (!apkFile.exists()) {
-                            result.error("MISSING_FILE", "APK file not found", null)
+                        if (!apkFile.exists() || apkFile.length() < 1024L) {
+                            result.error("MISSING_FILE", "APK file not found or invalid", null)
                             return@setMethodCallHandler
                         }
 
@@ -204,7 +213,19 @@ class MainActivity : FlutterActivity() {
                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
-                            startActivity(installIntent)
+                            try {
+                                startActivity(installIntent)
+                            } catch (_: Exception) {
+                                @Suppress("DEPRECATION")
+                                val fallbackIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+                                    data = contentUri
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
+                                    putExtra(Intent.EXTRA_RETURN_RESULT, true)
+                                }
+                                startActivity(fallbackIntent)
+                            }
                             result.success("started")
                         } catch (e: Exception) {
                             result.error("INSTALL_ERROR", e.message, null)

@@ -4,7 +4,7 @@
   "outputDirectory": "build/web",
   "headers": [
     {
-      "source": "/(index.html|flutter_bootstrap.js|flutter_service_worker.js|manifest.json|version.json|app_version.json)",
+      "source": "/(index.html|flutter_bootstrap.js|flutter_service_worker.js|manifest.json|version.json|app_version.json|downloads/version.json|downloads/Ibadia.apk)",
       "headers": [
         {
           "key": "Cache-Control",

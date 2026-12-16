@@ -29,6 +29,8 @@ class AndroidUpdaterBridge {
   }) async =>
       null;
 
+  Future<bool> canRequestPackageInstalls() async => false;
+
   Future<ApkInstallResult> installApk(String filePath) async =>
       ApkInstallResult.failed;
 
