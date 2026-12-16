@@ -1,0 +1,86 @@
+name: ibadia
+description: "Ibadia — Fast offline-cached Quran, Prayer Times, Auto-Silent DND, Hijri Calendar, Adhkar, Tasbih, 99 Names, and PDF/PNG Export."
+publish_to: 'none'
+version: 5.0.0+5
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  hive_ce: ^2.24.0
+  hive_ce_flutter: ^2.6.0
+  shared_preferences: ^2.5.6
+  dio: ^5.11.1
+  http: ^1.6.0
+  audioplayers: ^6.8.1
+  geolocator: ^14.0.2
+  pdf: ^3.13.1
+  file_saver: ^0.2.14
+  gal: ^2.3.3
+  share_plus: ^10.1.4
+  path_provider: ^2.1.6
+  package_info_plus: ^9.0.1
+  home_widget: ^0.10.0
+  google_fonts: ^6.3.3
+  intl: ^0.20.3
+  web: ^1.1.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/branding/
+    - assets/data/ibadah/
+    - assets/audio/ibadah/
+    - assets/data/tajweed_ttq/
+  fonts:
+    - family: UthmanicHafs
+      fonts:
+        - asset: assets/fonts/UthmanicHafs.ttf
+    - family: AmiriQuran
+      fonts:
+        - asset: assets/fonts/AmiriQuran-Regular.ttf
+    - family: IndoPakNastaleeq
+      fonts:
+        - asset: assets/fonts/IndoPakNastaleeq.ttf
+    - family: AlQalamQuranMajeed
+      fonts:
+        - asset: assets/fonts/AlQalamQuranMajeed.ttf
+    - family: IbadiaArabiMalayalam
+      fonts:
+        - asset: assets/fonts/IbadiaArabiMalayalam.ttf
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/plus_jakarta_sans.ttf
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/amiri.ttf
+    - family: NotoSansMalayalam
+      fonts:
+        - asset: assets/fonts/noto_sans_malayalam.ttf
+    - family: NotoSansArabic
+      fonts:
+        - asset: assets/fonts/noto_sans_arabic.ttf
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/branding/app_logo.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#32DDA9"
+  adaptive_icon_foreground: "assets/branding/app_logo_foreground.png"
+  web:
+    generate: true
+    image_path: "assets/branding/app_logo.png"
+    background_color: "#047857"
+    theme_color: "#047857"

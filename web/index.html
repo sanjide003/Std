@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Ibadia — Fast offline-cached Quran, Prayer Times, Auto-Silent DND, Hijri Calendar, Adhkar, Tasbih, 99 Names, and PDF/PNG Export.">
+  <meta id="ibadia-theme-color" name="theme-color" content="#065F46">
+
+  <!-- OpenGraph -->
+  <meta property="og:title" content="Ibadia">
+  <meta property="og:description" content="Ibadia — Quran, Prayer Times, Auto-Silent DND, Hijri Calendar, Adhkar, Tasbih &amp; 99 Names.">
+  <meta property="og:type" content="website">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ibadia">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <link rel="icon" type="image/png" href="favicon.png">
+  <title>Ibadia</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #045A3D;
+      overscroll-behavior: none;
+    }
+
+    #ibadia-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, #065F46 0%, #045A3D 100%);
+      color: #ffffff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      transition: opacity 0.24s ease-out;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    #ibadia-splash.ibadia-splash-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #ibadia-splash-logo {
+      width: 88px;
+      height: 88px;
+      border-radius: 22px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      object-fit: cover;
+    }
+
+    #ibadia-splash-title {
+      margin-top: 16px;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    #ibadia-splash-spinner {
+      margin-top: 18px;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 2.5px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #ffffff;
+      animation: ibadiaSpin 0.8s linear infinite;
+    }
+
+    @keyframes ibadiaSpin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+
+  <script>
+    (function () {
+      var deferredPrompt = null;
+      var splashDismissed = false;
+      var notify = function () {
+        window.dispatchEvent(new Event('ibadia-pwa-changed'));
+        window.dispatchEvent(new Event('ibadia-install-ready'));
+      };
+
+      var hideSplash = function () {
+        if (splashDismissed) return;
+        splashDismissed = true;
+        var el = document.getElementById('ibadia-splash');
+        if (!el) return;
+        el.classList.add('ibadia-splash-hidden');
+        window.setTimeout(function () {
+          if (el && el.parentNode) {
+            el.parentNode.removeChild(el);
+          }
+        }, 280);
+      };
+
+      window.__ibadiaDeferredPrompt = null;
+      window.__ibadiaPwa = {
+        isIOS: function () {
+          var ua = window.navigator.userAgent || '';
+          return /iPhone|iPad|iPod/i.test(ua) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        },
+        isStandalone: function () {
+          return window.matchMedia('(display-mode: standalone)').matches ||
+            window.navigator.standalone === true;
+        },
+        canInstall: function () {
+          return deferredPrompt !== null;
+        },
+        isOnline: function () {
+          return window.navigator.onLine !== false;
+        },
+        currentUrl: function () {
+          return window.location.href || 'https://ibadia.vercel.app';
+        },
+        syncThemeColor: function (hexColor, isDark) {
+          try {
+            var meta = document.getElementById('ibadia-theme-color') ||
+              document.querySelector('meta[name="theme-color"]');
+            if (meta && hexColor) {
+              meta.setAttribute('content', hexColor);
+            }
+            var bg = isDark ? '#0A0D0C' : (hexColor || '#065F46');
+            if (document.documentElement) {
+              document.documentElement.style.backgroundColor = bg;
+            }
+            if (document.body) {
+              document.body.style.backgroundColor = bg;
+            }
+          } catch (_) {}
+        },
+        dismissSplash: function () {
+          hideSplash();
+        },
+        promptInstall: function () {
+          if (!deferredPrompt) {
+            return Promise.resolve('unavailable');
+          }
+          try {
+            deferredPrompt.prompt();
+            return deferredPrompt.userChoice.then(function (choice) {
+              var outcome = (choice && choice.outcome) ? choice.outcome : 'dismissed';
+              deferredPrompt = null;
+              window.__ibadiaDeferredPrompt = null;
+              notify();
+              return outcome;
+            }).catch(function () {
+              return 'dismissed';
+            });
+          } catch (e) {
+            return Promise.resolve('dismissed');
+          }
+        },
+        openExternal: function (url) {
+          if (!url) return false;
+          try {
+            var a = document.createElement('a');
+            a.href = url;
+            if (/\.apk(\?|$)/i.test(url)) {
+              a.setAttribute('download', 'Ibadia.apk');
+            }
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            return true;
+          } catch (e) {
+            try {
+              var opened = window.open(url, '_blank', 'noopener,noreferrer');
+              if (opened) return true;
+              window.location.href = url;
+              return true;
+            } catch (_) {
+              return false;
+            }
+          }
+        },
+        applyWebUpdate: function () {
+          if ('serviceWorker' in navigator) {
+            return navigator.serviceWorker.getRegistration().then(function (reg) {
+              if (reg && reg.waiting) {
+                reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+              } else if (reg) {
+                return reg.update().then(function () {
+                  window.location.reload();
+                  return true;
+                });
+              }
+              window.location.reload();
+              return true;
+            }).catch(function () {
+              window.location.reload();
+              return true;
+            });
+          }
+          window.location.reload();
+          return Promise.resolve(true);
+        },
+        setTvMode: function (enabled) {
+          try {
+            if (enabled) {
+              var el = document.documentElement;
+              if (el && !document.fullscreenElement && el.requestFullscreen) {
+                Promise.resolve(el.requestFullscreen()).catch(function () {});
+              }
+              if (screen && screen.orientation && screen.orientation.lock) {
+                Promise.resolve(screen.orientation.lock('landscape')).catch(function () {});
+              }
+            } else {
+              if (document.fullscreenElement && document.exitFullscreen) {
+                Promise.resolve(document.exitFullscreen()).catch(function () {});
+              }
+              if (screen && screen.orientation && screen.orientation.unlock) {
+                try { screen.orientation.unlock(); } catch (_) {}
+              }
+            }
+          } catch (_) {}
+          return Promise.resolve(true);
+        }
+      };
+
+      window.addEventListener('flutter-first-frame', hideSplash);
+      window.setTimeout(hideSplash, 8000);
+
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        window.__ibadiaDeferredPrompt = e;
+        notify();
+      });
+
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        window.__ibadiaDeferredPrompt = null;
+        window.dispatchEvent(new Event('ibadia-app-installed'));
+        notify();
+      });
+    })();
+  </script>
+</head>
+<body>
+  <div id="ibadia-splash" aria-hidden="true">
+    <img id="ibadia-splash-logo" src="icons/Icon-192.png" alt="Ibadia" />
+    <div id="ibadia-splash-title">Ibadia</div>
+    <div id="ibadia-splash-spinner"></div>
+  </div>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
