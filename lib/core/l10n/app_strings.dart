@@ -234,8 +234,8 @@ class AppStrings {
         'جدول التجويد والوقف',
       );
   String get tajweedChartSubtitle => _p(
-        'Noon Sakinah, Meem Sakinah & Waqf Signs (Arabi-Malayalam Chart)',
-        'നൂൻ സാകിൻ, മീം സാകിൻ & വഖ്ഫ് ചിഹ്നങ്ങൾ (അറബി-മലയാളം പട്ടിക)',
+        'Noon Sakinah, Meem Sakinah & Waqf Signs (Arabic & Malayalam)',
+        'നൂൻ സാകിൻ, മീം സാകിൻ & വഖ്ഫ് ചിഹ്നങ്ങൾ (അറബി & മലയാളം)',
         'أحكام النون الساكنة والميم الساكنة وعلامات الوقف',
       );
   String get tajweedBriefGuideSubtitle => _p(
@@ -1495,9 +1495,9 @@ class AppStrings {
         'تصدير ومشاركة جدول التجويد',
       );
   String get tajweedChartExportSubtitle => _p(
-        'Includes Arabic, Arabi-Malayalam & translation across all 3 chart pages.',
-        'അറബി-മലയാളം ഉൾപ്പെടെ 3 പേജുകളുള്ള പട്ടിക PNG ചിത്രങ്ങളായോ PDF ആയോ സേവ് ചെയ്യാം.',
-        'يتضمن العربية والمليالمية العربية والترجمة في ٣ صفحات كاملة.',
+        'Includes Arabic rules, examples & Malayalam explanations across all 3 chart pages.',
+        'അറബി നിയമങ്ങളും ഉദാഹരണങ്ങളും മലയാളം വിശദീകരണവും ഉൾപ്പെടെ 3 പേജുകളുള്ള പട്ടിക PNG ചിത്രങ്ങളായോ PDF ആയോ സേവ് ചെയ്യാം.',
+        'يتضمن القواعد والأمثلة العربية والشرح في ٣ صفحات كاملة.',
       );
   String get downloadPngBtn => _p('Download PNG', 'PNG ഡൗൺലോഡ്', 'تحميل PNG');
   String get sharePngBtn => _p('Share PNG', 'PNG ഷെയർ', 'مشاركة PNG');

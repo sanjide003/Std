@@ -10,8 +10,8 @@ import 'export_service.dart';
 import 'unified_card_export.dart';
 
 /// Generates crisp, print-grade PNG pages (and multi-page PDF) for the
-/// Arabi-Malayalam Tajweed Chart (Noon Sakinah, Meem Sakinah, and Waqf Signs)
-/// identically on Website, PWA, and Android APK using bundled local fonts.
+/// Tajweed Chart (Noon Sakinah, Meem Sakinah, and Waqf Signs) with authentic
+/// Arabic terms/examples and clear Malayalam explanations.
 class TajweedChartExportService {
   const TajweedChartExportService._();
 
@@ -200,23 +200,6 @@ class TajweedChartExportService {
     );
   }
 
-  static TextStyle _arabiMlStyle({
-    required double fontSize,
-    FontWeight fontWeight = FontWeight.w500,
-    Color color = _inkPrimary,
-    double height = 1.55,
-  }) {
-    return TextStyle(
-      fontFamily: 'IbadiaArabiMalayalam',
-      fontFamilyFallback: const ['Amiri', 'NotoSansArabic', 'sans-serif'],
-      fontSize: fontSize,
-      fontWeight: fontWeight,
-      color: color,
-      height: height,
-      decoration: TextDecoration.none,
-    );
-  }
-
   static TextStyle _uiStyle({
     required double fontSize,
     FontWeight fontWeight = FontWeight.w600,
@@ -248,34 +231,25 @@ class TajweedChartExportService {
     const double cellPadX = 16.0;
     const double cellPadY = 18.0;
 
+    final bool useEn = expLang == 'en';
     const double bannerArW = _tableWidth - 48.0;
     final bannerArTp = _makePainter(
       table.titleAr,
       _amiriStyle(fontSize: 38, color: Colors.white, height: 1.4),
       maxWidth: bannerArW,
     );
-    final bannerArabiMlTp = _makePainter(
-      table.titleArabiMl,
-      _arabiMlStyle(
-        fontSize: 31,
-        fontWeight: FontWeight.w600,
-        color: const Color(0xFFD1FAE5),
-        height: 1.55,
-      ),
-      maxWidth: bannerArW,
-    );
     final bannerSubTp = _makePainter(
-      expLang == 'ml' ? table.titleMl : table.titleEn,
+      useEn ? table.titleEn : table.titleMl,
       _uiStyle(
-        fontSize: 21,
-        fontWeight: FontWeight.w600,
-        color: Colors.white.withValues(alpha: 0.92),
+        fontSize: 23,
+        fontWeight: FontWeight.w700,
+        color: const Color(0xFFD1FAE5),
       ),
       maxWidth: bannerArW,
       textDirection: TextDirection.ltr,
     );
     final double bannerH =
-        26 + bannerArTp.height + 6 + bannerArabiMlTp.height + 6 + bannerSubTp.height + 24;
+        26 + bannerArTp.height + 8 + bannerSubTp.height + 24;
 
     final hdrIdxTp = _makePainter(
       '#',
@@ -284,31 +258,34 @@ class TajweedChartExportService {
       textDirection: TextDirection.ltr,
     );
     final hdrRuleTp = _makePainter(
-      TajweedChartData.ruleColArabiMl,
-      _arabiMlStyle(
-        fontSize: 26,
-        fontWeight: FontWeight.w700,
+      useEn ? TajweedChartData.ruleColEn : TajweedChartData.ruleColMl,
+      _uiStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w800,
         color: _primaryEmerald,
       ),
       maxWidth: colRuleW - cellPadX * 2,
+      textDirection: TextDirection.ltr,
     );
     final hdrLettersTp = _makePainter(
-      TajweedChartData.lettersColArabiMl,
-      _arabiMlStyle(
-        fontSize: 26,
-        fontWeight: FontWeight.w700,
+      useEn ? TajweedChartData.lettersColEn : TajweedChartData.lettersColMl,
+      _uiStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w800,
         color: _primaryEmerald,
       ),
       maxWidth: colLettersW - cellPadX * 2,
+      textDirection: TextDirection.ltr,
     );
     final hdrExamplesTp = _makePainter(
-      TajweedChartData.examplesColArabiMl,
-      _arabiMlStyle(
-        fontSize: 26,
-        fontWeight: FontWeight.w700,
+      useEn ? TajweedChartData.examplesColEn : TajweedChartData.examplesColMl,
+      _uiStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w800,
         color: _primaryEmerald,
       ),
       maxWidth: colExamplesW - cellPadX * 2,
+      textDirection: TextDirection.ltr,
     );
     final double headerRowH = math.max(
           math.max(hdrIdxTp.height, hdrRuleTp.height),
@@ -327,49 +304,41 @@ class TajweedChartExportService {
       );
       final ruleArTp = _makePainter(
         row.ruleAr,
-        _amiriStyle(fontSize: 29, color: _primaryEmerald, height: 1.35),
-        maxWidth: colRuleW - cellPadX * 2,
-      );
-      final ruleArabiMlTp = _makePainter(
-        row.ruleArabiMl,
-        _arabiMlStyle(fontSize: 26, color: _inkPrimary, height: 1.5),
+        _amiriStyle(fontSize: 30, color: _primaryEmerald, height: 1.35),
         maxWidth: colRuleW - cellPadX * 2,
       );
       final ruleSubTp = _makePainter(
-        expLang == 'ml' ? row.ruleMl : row.ruleEn,
-        _uiStyle(fontSize: 18, color: _inkMuted, height: 1.3),
+        useEn ? row.ruleEn : row.ruleMl,
+        _uiStyle(
+          fontSize: 20.5,
+          fontWeight: FontWeight.w600,
+          color: _inkPrimary,
+          height: 1.35,
+        ),
         maxWidth: colRuleW - cellPadX * 2,
         textDirection: TextDirection.ltr,
       );
-      final double ruleColH =
-          ruleArTp.height + 4 + ruleArabiMlTp.height + 6 + ruleSubTp.height;
+      final double ruleColH = ruleArTp.height + 8 + ruleSubTp.height;
 
       final lettersTp = _makePainter(
         row.letters,
         _amiriStyle(fontSize: 28, color: _inkPrimary, height: 1.55),
         maxWidth: colLettersW - cellPadX * 2,
       );
-      final lettersNoteArabiMlTp = row.lettersNoteArabiMl == null
+      final String? lettersNoteText = useEn
+          ? (row.lettersNoteEn ?? row.lettersNoteMl)
+          : row.lettersNoteMl;
+      final lettersNoteSubTp = lettersNoteText == null
           ? null
           : _makePainter(
-              row.lettersNoteArabiMl!,
-              _arabiMlStyle(fontSize: 22, color: _inkMuted, height: 1.45),
-              maxWidth: colLettersW - cellPadX * 2,
-            );
-      final lettersNoteSubTp = row.lettersNoteMl == null
-          ? null
-          : _makePainter(
-              row.lettersNoteMl!,
-              _uiStyle(fontSize: 16.5, color: _inkMuted, height: 1.25),
+              lettersNoteText,
+              _uiStyle(fontSize: 18, color: _inkMuted, height: 1.3),
               maxWidth: colLettersW - cellPadX * 2,
               textDirection: TextDirection.ltr,
             );
       double lettersColH = lettersTp.height;
-      if (lettersNoteArabiMlTp != null) {
-        lettersColH += 6 + lettersNoteArabiMlTp.height;
-      }
       if (lettersNoteSubTp != null) {
-        lettersColH += 4 + lettersNoteSubTp.height;
+        lettersColH += 6 + lettersNoteSubTp.height;
       }
 
       final exampleTps = <TextPainter>[];
@@ -397,11 +366,9 @@ class TajweedChartExportService {
           rowH: rowH,
           idxTp: idxTp,
           ruleArTp: ruleArTp,
-          ruleArabiMlTp: ruleArabiMlTp,
           ruleSubTp: ruleSubTp,
           ruleColH: ruleColH,
           lettersTp: lettersTp,
-          lettersNoteArabiMlTp: lettersNoteArabiMlTp,
           lettersNoteSubTp: lettersNoteSubTp,
           lettersColH: lettersColH,
           exampleTps: exampleTps,
@@ -442,9 +409,7 @@ class TajweedChartExportService {
     );
     double by = y + 26;
     bannerArTp.paint(canvas, Offset(_outerPad + 24, by));
-    by += bannerArTp.height + 6;
-    bannerArabiMlTp.paint(canvas, Offset(_outerPad + 24, by));
-    by += bannerArabiMlTp.height + 6;
+    by += bannerArTp.height + 8;
     bannerSubTp.paint(canvas, Offset(_outerPad + 24, by));
     y += bannerH;
 
@@ -502,22 +467,15 @@ class TajweedChartExportService {
       // Rule
       double ry = y + (r.rowH - r.ruleColH) / 2;
       r.ruleArTp.paint(canvas, Offset(xRule + cellPadX, ry));
-      ry += r.ruleArTp.height + 4;
-      r.ruleArabiMlTp.paint(canvas, Offset(xRule + cellPadX, ry));
-      ry += r.ruleArabiMlTp.height + 6;
+      ry += r.ruleArTp.height + 8;
       r.ruleSubTp.paint(canvas, Offset(xRule + cellPadX, ry));
 
       // Letters
       double ly = y + (r.rowH - r.lettersColH) / 2;
       r.lettersTp.paint(canvas, Offset(xLetters + cellPadX, ly));
       ly += r.lettersTp.height;
-      if (r.lettersNoteArabiMlTp != null) {
-        ly += 6;
-        r.lettersNoteArabiMlTp!.paint(canvas, Offset(xLetters + cellPadX, ly));
-        ly += r.lettersNoteArabiMlTp!.height;
-      }
       if (r.lettersNoteSubTp != null) {
-        ly += 4;
+        ly += 6;
         r.lettersNoteSubTp!.paint(canvas, Offset(xLetters + cellPadX, ly));
       }
 
@@ -566,7 +524,6 @@ class TajweedChartExportService {
 
     // Dispose painters
     bannerArTp.dispose();
-    bannerArabiMlTp.dispose();
     bannerSubTp.dispose();
     hdrIdxTp.dispose();
     hdrRuleTp.dispose();
@@ -590,36 +547,25 @@ class TajweedChartExportService {
     const double cellPadX = 18.0;
     const double cellPadY = 16.0;
 
+    final bool useEn = expLang == 'en';
     const double bannerW = _tableWidth - 48.0;
     final bannerArTp = _makePainter(
       TajweedChartData.waqfTitleAr,
       _amiriStyle(fontSize: 38, color: Colors.white, height: 1.4),
       maxWidth: bannerW,
     );
-    final bannerArabiMlTp = _makePainter(
-      TajweedChartData.waqfTitleArabiMl,
-      _arabiMlStyle(
-        fontSize: 31,
-        fontWeight: FontWeight.w600,
-        color: const Color(0xFFD1FAE5),
-        height: 1.55,
-      ),
-      maxWidth: bannerW,
-    );
     final bannerSubTp = _makePainter(
-      expLang == 'ml'
-          ? TajweedChartData.waqfTitleMl
-          : TajweedChartData.waqfTitleEn,
+      useEn ? TajweedChartData.waqfTitleEn : TajweedChartData.waqfTitleMl,
       _uiStyle(
-        fontSize: 21,
-        fontWeight: FontWeight.w600,
-        color: Colors.white.withValues(alpha: 0.92),
+        fontSize: 23,
+        fontWeight: FontWeight.w700,
+        color: const Color(0xFFD1FAE5),
       ),
       maxWidth: bannerW,
       textDirection: TextDirection.ltr,
     );
     final double bannerH =
-        26 + bannerArTp.height + 6 + bannerArabiMlTp.height + 6 + bannerSubTp.height + 24;
+        26 + bannerArTp.height + 8 + bannerSubTp.height + 24;
 
     final hdrDotTp = _makePainter(
       '•',
@@ -628,22 +574,26 @@ class TajweedChartExportService {
       textDirection: TextDirection.ltr,
     );
     final hdrSignTp = _makePainter(
-      TajweedChartData.waqfSignColArabiMl,
-      _arabiMlStyle(
-        fontSize: 26,
-        fontWeight: FontWeight.w700,
+      useEn ? TajweedChartData.waqfSignColEn : TajweedChartData.waqfSignColMl,
+      _uiStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w800,
         color: _primaryEmerald,
       ),
       maxWidth: colNameW - cellPadX * 2,
+      textDirection: TextDirection.ltr,
     );
     final hdrMeaningTp = _makePainter(
-      TajweedChartData.waqfMeaningColArabiMl,
-      _arabiMlStyle(
-        fontSize: 26,
-        fontWeight: FontWeight.w700,
+      useEn
+          ? TajweedChartData.waqfMeaningColEn
+          : TajweedChartData.waqfMeaningColMl,
+      _uiStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w800,
         color: _primaryEmerald,
       ),
       maxWidth: colMeaningW - cellPadX * 2,
+      textDirection: TextDirection.ltr,
     );
     final double headerRowH = math.max(
           hdrDotTp.height,
@@ -665,19 +615,18 @@ class TajweedChartExportService {
         _amiriStyle(fontSize: 27, color: _inkPrimary, height: 1.45),
         maxWidth: colNameW - cellPadX * 2,
       );
-      final meaningArabiMlTp = _makePainter(
-        row.meaningArabiMl,
-        _arabiMlStyle(fontSize: 26, color: _inkPrimary, height: 1.5),
-        maxWidth: colMeaningW - cellPadX * 2,
-      );
       final meaningSubTp = _makePainter(
-        expLang == 'ml' ? row.meaningMl : row.meaningEn,
-        _uiStyle(fontSize: 18, color: _inkMuted, height: 1.3),
+        useEn ? row.meaningEn : row.meaningMl,
+        _uiStyle(
+          fontSize: 20.5,
+          fontWeight: FontWeight.w600,
+          color: _inkPrimary,
+          height: 1.35,
+        ),
         maxWidth: colMeaningW - cellPadX * 2,
         textDirection: TextDirection.ltr,
       );
-      final double meaningColH =
-          meaningArabiMlTp.height + 4 + meaningSubTp.height;
+      final double meaningColH = meaningSubTp.height;
       final double rowH = math.max(
             signTp.height,
             math.max(nameTp.height, meaningColH),
@@ -689,7 +638,6 @@ class TajweedChartExportService {
           rowH: rowH,
           signTp: signTp,
           nameTp: nameTp,
-          meaningArabiMlTp: meaningArabiMlTp,
           meaningSubTp: meaningSubTp,
           meaningColH: meaningColH,
         ),
@@ -726,9 +674,7 @@ class TajweedChartExportService {
     );
     double by = y + 26;
     bannerArTp.paint(canvas, Offset(_outerPad + 24, by));
-    by += bannerArTp.height + 6;
-    bannerArabiMlTp.paint(canvas, Offset(_outerPad + 24, by));
-    by += bannerArabiMlTp.height + 6;
+    by += bannerArTp.height + 8;
     bannerSubTp.paint(canvas, Offset(_outerPad + 24, by));
     y += bannerH;
 
@@ -777,9 +723,7 @@ class TajweedChartExportService {
         canvas,
         Offset(xName + cellPadX, y + (r.rowH - r.nameTp.height) / 2),
       );
-      double my = y + (r.rowH - r.meaningColH) / 2;
-      r.meaningArabiMlTp.paint(canvas, Offset(xMeaning + cellPadX, my));
-      my += r.meaningArabiMlTp.height + 4;
+      final double my = y + (r.rowH - r.meaningColH) / 2;
       r.meaningSubTp.paint(canvas, Offset(xMeaning + cellPadX, my));
 
       y += r.rowH;
@@ -815,7 +759,6 @@ class TajweedChartExportService {
     _drawFooter(canvas, totalHeight - 46.0);
 
     bannerArTp.dispose();
-    bannerArabiMlTp.dispose();
     bannerSubTp.dispose();
     hdrDotTp.dispose();
     hdrSignTp.dispose();
@@ -890,11 +833,9 @@ class _PreparedRuleRow {
   final double rowH;
   final TextPainter idxTp;
   final TextPainter ruleArTp;
-  final TextPainter ruleArabiMlTp;
   final TextPainter ruleSubTp;
   final double ruleColH;
   final TextPainter lettersTp;
-  final TextPainter? lettersNoteArabiMlTp;
   final TextPainter? lettersNoteSubTp;
   final double lettersColH;
   final List<TextPainter> exampleTps;
@@ -904,11 +845,9 @@ class _PreparedRuleRow {
     required this.rowH,
     required this.idxTp,
     required this.ruleArTp,
-    required this.ruleArabiMlTp,
     required this.ruleSubTp,
     required this.ruleColH,
     required this.lettersTp,
-    required this.lettersNoteArabiMlTp,
     required this.lettersNoteSubTp,
     required this.lettersColH,
     required this.exampleTps,
@@ -918,10 +857,8 @@ class _PreparedRuleRow {
   void dispose() {
     idxTp.dispose();
     ruleArTp.dispose();
-    ruleArabiMlTp.dispose();
     ruleSubTp.dispose();
     lettersTp.dispose();
-    lettersNoteArabiMlTp?.dispose();
     lettersNoteSubTp?.dispose();
     for (final tp in exampleTps) {
       tp.dispose();
@@ -933,7 +870,6 @@ class _PreparedWaqfRow {
   final double rowH;
   final TextPainter signTp;
   final TextPainter nameTp;
-  final TextPainter meaningArabiMlTp;
   final TextPainter meaningSubTp;
   final double meaningColH;
 
@@ -941,7 +877,6 @@ class _PreparedWaqfRow {
     required this.rowH,
     required this.signTp,
     required this.nameTp,
-    required this.meaningArabiMlTp,
     required this.meaningSubTp,
     required this.meaningColH,
   });
@@ -949,7 +884,6 @@ class _PreparedWaqfRow {
   void dispose() {
     signTp.dispose();
     nameTp.dispose();
-    meaningArabiMlTp.dispose();
     meaningSubTp.dispose();
   }
 }
