@@ -673,7 +673,7 @@ class _TajweedChartBodyState extends State<_TajweedChartBody> {
         isDark ? const Color(0xFF2B3D35) : widget.pal.cardBorder;
     final Color actionAccent = isDark ? AppBranding.accentGold : cs.primary;
     final scale = widget.scale;
-    final bool useEn = expLang == 'en';
+    final bool useEn = widget.expLang == 'en';
     final waqfCardTitle =
         useEn ? TajweedChartData.waqfTitleEn : TajweedChartData.waqfTitleMl;
     final ruleColHeader =
